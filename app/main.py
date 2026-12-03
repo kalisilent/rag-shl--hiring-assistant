@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import RedirectResponse
 from contextlib import asynccontextmanager
 from app.models import ChatRequest, ChatResponse
 from app.retriever import CatalogRetriever
@@ -21,13 +22,17 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+# Send visitors on the bare URL to the interactive API docs
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse(url="/docs")
+
 # Required by assignment: GET /health returns {"status": "ok"}
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
 # Required by assignment: POST /chat takes history and returns ChatResponse
-
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest) -> ChatResponse:
     # Enforce max 8 turns (user + assistant) per conversation as required.
